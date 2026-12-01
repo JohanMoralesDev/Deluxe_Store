@@ -23,7 +23,7 @@ class ProductController extends Controller
         if ($request->routeIs('admin.products.index')) {
             $productos = Product::with(['category', 'inventory'])
                 ->latest('creado_en')
-                ->paginate(10);
+                ->get();
 
             return view('admin.products.index', compact('productos'));
         }

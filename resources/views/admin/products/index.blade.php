@@ -34,10 +34,10 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center py-4">No hay productos registrados.</td></tr>
+                <tr><td colspan="7" class="estado-vacio-tabla"><i class="bi bi-box-seam" aria-hidden="true"></i><strong>No hay productos con esta búsqueda</strong><span>Prueba otro nombre o SKU, o registra un producto.</span></td></tr>
             @endforelse
             </tbody>
         </table>
-    </div><div class="card-body">{{ $productos->links() }}</div></div>
+    </div></div>
 </div>
 @endsection

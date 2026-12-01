@@ -70,6 +70,7 @@ Route::middleware(['auth', 'auth.session', 'admin'])->prefix('admin')->group(fun
     Route::get('/pedidos', [AdminOrderController::class, 'index'])->name('admin.orders.index');
     Route::get('/pedidos/{order}', [AdminOrderController::class, 'show'])->name('admin.orders.show');
     Route::get('/informes', [ReportController::class, 'index'])->name('admin.reports.index');
+    Route::get('/informes/descargar', [ReportController::class, 'download'])->name('admin.reports.download');
     Route::get('/inventario', [InventoryController::class, 'index'])->name('admin.inventory.index');
     Route::post('/inventario/{product}/movimientos', [InventoryController::class, 'storeMovement'])
         ->name('admin.inventory.movements.store');

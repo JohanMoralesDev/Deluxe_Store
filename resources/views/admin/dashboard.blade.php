@@ -132,8 +132,10 @@
                     @empty
 
                         <tr>
-                            <td colspan="4">
-                                No hay productos con stock bajo.
+                            <td colspan="4" class="estado-vacio-tabla">
+                                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                                <strong>No hay productos con stock bajo</strong>
+                                <span>El inventario no requiere atención por stock mínimo.</span>
                             </td>
                         </tr>
                     @endforelse
@@ -198,13 +200,38 @@
             <p>Productos sin pedidos registrados en los últimos 30 días.</p>
         </div>
 
-        <ul>
+        <div class="tabla-contenedor">
+            <table class="tabla-inventario">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>SKU</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
             @forelse($productosBajaRotacion as $producto)
-                <li>{{ $producto->nombre }}</li>
+                    <tr>
+                        <td>{{ $producto->nombre }}</td>
+                        <td>{{ $producto->codigo_sku }}</td>
+                        <td>{{ $producto->category?->nombre ?? 'Sin categoría' }}</td>
+                        <td>${{ number_format((float) $producto->price, 0, ',', '.') }}</td>
+                        <td>{{ $producto->inventory?->cantidad ?? 0 }}</td>
+                    </tr>
             @empty
-                <li>No hay productos para mostrar.</li>
+                    <tr>
+                        <td colspan="5" class="estado-vacio-tabla">
+                            <i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+                            <strong>No hay productos para mostrar</strong>
+                            <span>No se encontraron productos sin ventas recientes.</span>
+                        </td>
+                    </tr>
             @endforelse
-        </ul>
+                </tbody>
+            </table>
+        </div>
 
     </section>
 
@@ -255,8 +282,10 @@
                     @empty
 
                         <tr>
-                            <td colspan="6">
-                                No hay movimientos registrados.
+                            <td colspan="6" class="estado-vacio-tabla">
+                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                <strong>No hay movimientos registrados</strong>
+                                <span>Los movimientos recientes se mostrarán en esta tabla.</span>
                             </td>
                         </tr>
                     @endforelse

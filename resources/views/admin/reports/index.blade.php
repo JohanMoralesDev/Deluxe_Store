@@ -10,6 +10,43 @@
         <p>Resumen calculado a partir de los productos, inventario, pedidos y líneas registradas.</p>
     </header>
 
+    <section class="card mb-4" aria-labelledby="titulo-descarga-reporte">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <h2 class="h4 mb-1" id="titulo-descarga-reporte">Descargar reporte</h2>
+                    <p class="text-secondary mb-0">Elige el contenido y, si aplica, el periodo del informe.</p>
+                </div>
+                <i class="bi bi-file-earmark-pdf text-success fs-3" aria-hidden="true"></i>
+            </div>
+            <form method="GET" action="{{ route('admin.reports.download') }}" class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <label for="tipo-reporte" class="form-label">Tipo de reporte</label>
+                    <select class="form-select" id="tipo-reporte" name="tipo" required>
+                        <option value="ventas">Ventas y pedidos</option>
+                        <option value="inventario">Inventario</option>
+                        <option value="movimientos">Movimientos de inventario</option>
+                        <option value="productos">Productos</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label for="reporte-desde" class="form-label">Desde</label>
+                    <input class="form-control" type="date" id="reporte-desde" name="desde" value="{{ request('desde') }}">
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label for="reporte-hasta" class="form-label">Hasta</label>
+                    <input class="form-control" type="date" id="reporte-hasta" name="hasta" value="{{ request('hasta') }}">
+                </div>
+                <div class="col-12 col-xl-4">
+                    <button class="btn btn-success" type="submit"><i class="bi bi-download" aria-hidden="true"></i> Generar y descargar PDF</button>
+                </div>
+            </form>
+            @error('tipo')<p class="text-danger small mt-2 mb-0">{{ $message }}</p>@enderror
+            @error('desde')<p class="text-danger small mt-2 mb-0">{{ $message }}</p>@enderror
+            @error('hasta')<p class="text-danger small mt-2 mb-0">{{ $message }}</p>@enderror
+        </div>
+    </section>
+
     <section class="row g-3 mb-4" aria-label="Indicadores generales">
         <div class="col-12 col-sm-6 col-xl-3"><article class="card h-100"><div class="card-body"><h2 class="h6">Productos registrados</h2><p class="display-6 mb-0">{{ $totalProductos }}</p><small>{{ $productosActivos }} activos</small></div></article></div>
         <div class="col-12 col-sm-6 col-xl-3"><article class="card h-100"><div class="card-body"><h2 class="h6">Stock bajo o mínimo</h2><p class="display-6 mb-0">{{ $productosStockBajo }}</p></div></article></div>

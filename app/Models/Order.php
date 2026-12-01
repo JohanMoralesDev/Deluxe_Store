@@ -26,6 +26,7 @@ class Order extends Model
     protected $fillable = [
         'id_usuario',
         'numero_pedido',
+        'clave_checkout',
         'estado',
         'estado_pago',
         'metodo_pago',

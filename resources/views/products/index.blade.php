@@ -137,7 +137,9 @@
       </article>
     @empty
       <div class="catalogo-vacio">
-        <p>No se encontraron relojes con esos criterios.</p>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <h2>No encontramos productos</h2>
+        <p>Prueba con otros filtros o términos de búsqueda para ampliar los resultados.</p>
         <a class="enlace-explorar" href="{{ route('store.catalogo') }}">Explora todos los productos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
       </div>
     @endforelse

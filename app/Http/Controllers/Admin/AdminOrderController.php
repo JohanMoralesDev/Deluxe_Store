@@ -13,9 +13,9 @@ class AdminOrderController extends Controller
     {
         $orders = Order::query()
             ->when($request->filled('estado'), fn ($query) => $query->where('estado', $request->string('estado')))
+            ->with('user')
             ->latest('fecha_pedido')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
         $estados = Order::query()->select('estado')->distinct()->orderBy('estado')->pluck('estado');
 
@@ -24,7 +24,7 @@ class AdminOrderController extends Controller
 
     public function show(Order $order): View
     {
-        $order->load(['details.product']);
+        $order->load(['user', 'details.product.category']);
 
         return view('admin.orders.show', compact('order'));
     }

@@ -8,7 +8,9 @@
 
     @if($orders->isEmpty())
         <div class="pedidos-vacios">
-            <p>Aún no has realizado compras.</p>
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <h2>Aún no hay pedidos</h2>
+            <p>Cuando completes una compra, podrás consultar su estado y detalle desde esta sección.</p>
             <a href="{{ route('store.catalogo') }}" class="enlace-explorar">Explora la colección <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     @else
@@ -27,7 +29,6 @@
             </article>
         @endforeach
 
-        {{ $orders->links() }}
     @endif
 </main>
 @endsection
