@@ -62,7 +62,8 @@ class OrderTest extends TestCase
             'metodo_pago' => 'CONTRAENTREGA',
         ]);
 
-        $response->assertRedirect();
+        $order = \App\Models\Order::where('id_usuario', $user->getKey())->firstOrFail();
+        $response->assertRedirect(route('orders.confirmation', $order));
         $this->assertDatabaseHas('pedidos', [
             'id_usuario' => $user->getKey(),
             'total' => 170000,
@@ -75,7 +76,6 @@ class OrderTest extends TestCase
             'id_producto' => $product->getKey(),
             'cantidad' => 1,
         ]);
-        $order = \App\Models\Order::where('id_usuario', $user->getKey())->firstOrFail();
         $this->assertSame('PENDIENTE', $order->estado_pago);
         $this->assertDatabaseHas('movimientos_inventario', [
             'id_producto' => $product->getKey(),
@@ -85,6 +85,12 @@ class OrderTest extends TestCase
             'stock_anterior' => 3,
             'stock_nuevo' => 1,
         ]);
+        $this->get(route('orders.confirmation', $order))
+            ->assertOk()
+            ->assertSee($order->numero_pedido)
+            ->assertSee('Reloj pedido')
+            ->assertSee('CONTRAENTREGA')
+            ->assertSee('170.000,00');
     }
 
     public function test_customer_cannot_view_another_customers_order(): void
@@ -451,6 +457,75 @@ class OrderTest extends TestCase
             ->assertOk()
             ->assertSee('PED-OWNER')
             ->assertDontSee('PED-OTHER');
+    }
+
+    public function test_admin_can_review_order_and_reports_include_its_sale(): void
+    {
+        $this->withoutVite();
+        $this->withoutMiddleware(\App\Http\Middleware\AdminMiddleware::class);
+        $user = User::create([
+            'nombre' => 'Cliente Reporte',
+            'correo' => 'cliente-reporte@example.com',
+            'contrasena' => 'password',
+            'telefono' => '3004445566',
+            'esta_activo' => true,
+        ]);
+        $category = Category::create(['nombre' => 'Reporte', 'esta_activa' => true]);
+        $product = Product::create([
+            'id_categoria' => $category->getKey(),
+            'nombre' => 'Reloj reportado',
+            'codigo_sku' => 'SKU-REPORT-1',
+            'precio' => 125000,
+            'esta_activo' => true,
+        ]);
+        $order = \App\Models\Order::create([
+            'id_usuario' => $user->getKey(),
+            'numero_pedido' => 'PED-REPORT-1',
+            'estado' => 'PENDIENTE',
+            'estado_pago' => 'PENDIENTE',
+            'metodo_pago' => 'CONTRAENTREGA',
+            'subtotal' => 250000,
+            'costo_envio' => 0,
+            'descuento' => 0,
+            'total' => 250000,
+            'nombre_destinatario' => 'Destinatario del pedido',
+            'telefono_destinatario' => '3007778899',
+            'direccion_envio' => 'Carrera 10 #20-30',
+            'ciudad_envio' => 'Bogotá',
+            'departamento_envio' => 'Cundinamarca',
+            'observaciones' => 'Entregar en portería',
+            'fecha_pedido' => now(),
+        ]);
+        \App\Models\OrderDetail::create([
+            'id_pedido' => $order->getKey(),
+            'id_producto' => $product->getKey(),
+            'nombre_producto' => $product->nombre,
+            'codigo_sku' => $product->codigo_sku,
+            'cantidad' => 2,
+            'precio_unitario' => 125000,
+            'subtotal' => 250000,
+        ]);
+
+        $this->actingAsCustomer($user)
+            ->get(route('admin.orders.index'))
+            ->assertOk()
+            ->assertSee('PED-REPORT-1')
+            ->assertSee('Cliente Reporte')
+            ->assertSee('CONTRAENTREGA')
+            ->assertSee('PENDIENTE');
+
+        $this->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Destinatario del pedido')
+            ->assertSee('Carrera 10 #20-30')
+            ->assertSee('Entregar en portería')
+            ->assertSee('SKU-REPORT-1')
+            ->assertSee('250.000,00');
+
+        $report = app(\App\Services\AdminReportService::class)->build('ventas', null, null);
+        $this->assertSame(1, $report['numeroPedidos']);
+        $this->assertEquals(250000, $report['totalVentas']);
+        $this->assertSame(2, $report['unidadesVendidas']);
     }
 
     private function actingAsCustomer(User $user): static
