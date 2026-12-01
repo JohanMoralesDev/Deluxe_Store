@@ -15,8 +15,17 @@ body {
     margin: 0;
     background: var(--admin-fondo);
     color: var(--admin-texto);
-    font-family: "Cormorant Garamond", serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
 }
+
+h1, h2, h3, h4, .tarjeta-indicador h2, .modulo-admin h3 {
+    color: var(--admin-verde-oscuro);
+    font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+a, button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--admin-dorado); outline-offset: 3px; }
 
 .panel-admin { display: flex; min-height: 100vh; }
 
@@ -67,7 +76,7 @@ body {
     border-radius: 8px;
     color: white;
     text-decoration: none;
-    transition: background 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .enlace-admin:hover,
@@ -75,6 +84,8 @@ body {
     background-color: var(--admin-verde);
     color: var(--admin-dorado);
 }
+
+.enlace-admin:hover { transform: translateX(2px); }
 
 .volver-tienda {
     display: flex;
@@ -135,8 +146,11 @@ body {
     background: var(--admin-blanco);
     border: 1px solid var(--admin-borde);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 3%);
+    box-shadow: 0 4px 16px rgba(0, 77, 49, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+
+.tarjeta-indicador:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 77, 49, 0.1); }
 
 .icono-indicador {
     display: grid;
@@ -214,13 +228,33 @@ body {
 }
 
 .tabla-inventario th {
-    background: #edf2ec;
-    color: var(--admin-verde-oscuro);
+    background: var(--admin-verde-oscuro);
+    color: #fff;
     font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
 }
 
-.tabla-inventario td { font-size: 14px; }
+.tabla-inventario td { font-size: 14px; color: #343b36; vertical-align: middle; }
+.tabla-inventario tbody tr:nth-child(even) { background: #f8faf8; }
+.tabla-inventario tbody tr:hover { background: #eef6f1; }
 .tabla-inventario tbody tr:last-child td { border-bottom: none; }
+.estado-vacio-tabla { padding: 30px 18px !important; color: #626b64 !important; text-align: center !important; }
+.estado-vacio-tabla i, .estado-vacio-tabla strong, .estado-vacio-tabla span { display: block; }
+.estado-vacio-tabla i { margin-bottom: 8px; color: var(--admin-verde); font-size: 26px; }
+.estado-vacio-tabla strong { color: var(--admin-verde-oscuro); }
+.estado-vacio-tabla span { margin-top: 4px; }
+
+.contenido-admin .card { overflow: hidden; border: 1px solid var(--admin-borde); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 77, 49, 0.05); }
+.contenido-admin .table { margin-bottom: 0; color: #343b36; }
+.contenido-admin .table thead th { background: var(--admin-verde-oscuro); color: #fff; font-size: 0.86rem; font-weight: 650; white-space: nowrap; }
+.contenido-admin .table tbody tr:nth-child(even) { --bs-table-bg: #f8faf8; }
+.contenido-admin .table tbody tr:hover { --bs-table-bg: #eef6f1; }
+.contenido-admin .table td { vertical-align: middle; }
+.contenido-admin .btn { transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease; }
+.contenido-admin .btn:hover { transform: translateY(-1px); }
+.contenido-admin .form-control, .contenido-admin .form-select { border-color: #d4dcd5; border-radius: 8px; }
+.contenido-admin .form-control:focus, .contenido-admin .form-select:focus { border-color: var(--admin-verde); box-shadow: 0 0 0 0.2rem rgba(0, 109, 70, 0.15); }
 .estado-stock-bajo { color: #b42318; font-weight: 600; }
 .estado-disponible { color: #167447; font-weight: 600; }
 
@@ -287,6 +321,11 @@ body {
     .barra-lateral .menu-admin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .barra-lateral .volver-tienda { margin-top: 24px; }
     .contenido-admin { padding: 22px 16px; }
+
+    .contenido-admin > .container-fluid { padding-right: 0; padding-left: 0; }
+    .resumen-inventario { margin: 28px 0; }
+    .tabla-inventario { min-width: 620px; }
+    .encabezado-seccion h2 { font-size: 24px; }
 
     .encabezado-admin { align-items: flex-start; flex-direction: column; }
 

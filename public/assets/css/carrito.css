@@ -505,7 +505,9 @@ button:disabled {
     text-align: center;
 }
 
-.pedidos-vacios p { margin: 0; }
+.pedidos-vacios > i { color: #006d46; font-size: 2rem; }
+.pedidos-vacios h2 { margin: 0; color: #004d31; font-family: "Cormorant Garamond", Georgia, serif; }
+.pedidos-vacios p { max-width: 38rem; margin: 0; color: #59645d; }
 
 .resumen-seguro {
     display: flex;

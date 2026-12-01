@@ -52,7 +52,9 @@
             </article>
         @empty
             <div class="novedades-vacio">
-                <p>No hay productos recientes para mostrar.</p>
+                <i class="bi bi-stars" aria-hidden="true"></i>
+                <h2>Sin novedades por ahora</h2>
+                <p>Consulta el catálogo para explorar los productos disponibles.</p>
                 <a class="enlace-explorar" href="{{ route('store.catalogo') }}">Explora toda la colección <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
         @endforelse

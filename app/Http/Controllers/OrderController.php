@@ -56,7 +56,7 @@ class OrderController extends Controller
             ->where('id_usuario', Auth::id())
             ->withCount('details')
             ->latest('fecha_pedido')
-            ->paginate(10);
+            ->get();
 
         return view('orders.index', compact('orders'));
     }

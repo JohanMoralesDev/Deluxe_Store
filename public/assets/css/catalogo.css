@@ -954,11 +954,18 @@ button.arrow_text:focus-visible,
     grid-column: 1 / -1;
     display: grid;
     justify-items: center;
-    gap: .4rem;
+    gap: .55rem;
     padding: 2rem;
     color: #004d31;
     text-align: center;
+    background: #fff;
+    border: 1px solid rgba(0, 77, 49, .12);
+    border-radius: 14px;
 }
+
+.catalogo-vacio > i { color: #006d46; font-size: 2rem; }
+.catalogo-vacio h2 { margin: 0; color: #004d31; font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.65rem; }
+.catalogo-vacio p { margin: 0; color: #59645d; }
 
 @media (max-width: 560px) {
     .product-box__media { aspect-ratio: 1 / 1; }

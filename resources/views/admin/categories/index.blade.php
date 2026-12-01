@@ -26,9 +26,9 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="4" class="text-center py-4">No hay categorías registradas.</td></tr>
+            <tr><td colspan="4" class="estado-vacio-tabla"><i class="bi bi-collection" aria-hidden="true"></i><strong>No hay categorías registradas</strong><span>Las categorías creadas aparecerán en este listado.</span></td></tr>
         @endforelse
         </tbody>
-    </table></div><div class="card-body">{{ $categorias->links() }}</div></div>
+    </table></div></div>
 </div>
 @endsection

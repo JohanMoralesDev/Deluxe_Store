@@ -37,10 +37,10 @@
                     <td><a class="btn btn-sm btn-outline-success" href="{{ route('admin.orders.show', $order) }}">Consultar</a></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="text-center py-4">No hay pedidos con ese criterio.</td></tr>
+                <tr><td colspan="6" class="estado-vacio-tabla"><i class="bi bi-receipt" aria-hidden="true"></i><strong>No hay pedidos con ese criterio</strong><span>Cuando existan pedidos que coincidan, aparecerán aquí.</span></td></tr>
             @endforelse
             </tbody>
         </table>
-    </div><div class="card-body">{{ $orders->links() }}</div></div>
+    </div></div>
 </div>
 @endsection

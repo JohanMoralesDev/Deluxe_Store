@@ -31,11 +31,7 @@ class AdminProductController extends Controller
             // Ordenar alfabéticamente.
             ->orderBy('nombre')
 
-            // Mostrar diez productos por página.
-            ->paginate(10)
-
-            // Conservar la búsqueda al cambiar de página.
-            ->withQueryString();
+            ->get();
 
         return view('admin.products.index', compact('productos'));
     }

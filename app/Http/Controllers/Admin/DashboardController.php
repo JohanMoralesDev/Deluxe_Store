@@ -66,9 +66,9 @@ class DashboardController extends Controller
             ->select('detalle_pedido.id_producto')
             ->distinct();
 
-        $productosBajaRotacion = Product::with('inventory')
+        $productosBajaRotacion = Product::with(['inventory', 'category'])
             ->whereNotIn('id_producto', $ventasRecientes)
-            ->limit(5)
+            ->orderBy('nombre')
             ->get();
 
         // 8. Últimos movimientos de inventario

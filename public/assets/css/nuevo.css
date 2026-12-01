@@ -178,9 +178,15 @@ a {
   padding: 1.5rem;
   color: #004d31;
   text-align: center;
+  background: #fff;
+  border: 1px solid rgba(0, 77, 49, .12);
+  border-radius: 14px;
 }
 
 .novedades-vacio p { margin: 0; }
+.novedades-vacio > i { color: #006d46; font-size: 2rem; }
+.novedades-vacio h2 { margin: 0; color: #004d31; font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.65rem; }
+.novedades-vacio p { color: #59645d; }
 
 .producto-nuevo__detalle { align-self: start; }
 

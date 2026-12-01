@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\AdminReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -36,5 +39,31 @@ class ReportController extends Controller
             'totalesPorEstadoPago',
             'productosMasSolicitados'
         ));
+    }
+
+    public function download(Request $request, AdminReportService $reports)
+    {
+        $filters = $request->validate([
+            'tipo' => ['required', 'in:ventas,inventario,movimientos,productos'],
+            'desde' => ['nullable', 'date'],
+            'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
+        ]);
+
+        $data = $reports->build(
+            $filters['tipo'],
+            $filters['desde'] ?? null,
+            $filters['hasta'] ?? null
+        );
+        $logoPath = public_path('assets/images/store/Logo.png');
+        $data['logoBase64'] = is_file($logoPath)
+            ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
+            : null;
+        $data['generadoEn'] = now();
+
+        $pdf = Pdf::loadView('admin.reports.pdf', $data)->setPaper('a4', 'landscape');
+        $periodo = implode('_', array_filter([$filters['desde'] ?? null, $filters['hasta'] ?? null]));
+        $filename = 'deluxe-store-'.$filters['tipo'].($periodo ? '-'.$periodo : '').'.pdf';
+
+        return $pdf->download($filename);
     }
 }

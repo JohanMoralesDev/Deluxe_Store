@@ -14,8 +14,7 @@ class AdminOrderController extends Controller
         $orders = Order::query()
             ->when($request->filled('estado'), fn ($query) => $query->where('estado', $request->string('estado')))
             ->latest('fecha_pedido')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
         $estados = Order::query()->select('estado')->distinct()->orderBy('estado')->pluck('estado');
 
