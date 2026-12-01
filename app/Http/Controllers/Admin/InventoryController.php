@@ -16,10 +16,10 @@ class InventoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $productos = Product::with('inventory')
+        $productos = Product::with(['inventory', 'category'])
             ->orderBy('nombre')
             ->get();
-        $datosFiltro = $request->validate([
+        $request->validate([
             'producto' => ['nullable', 'integer', Rule::exists('productos', 'id_producto')],
             'tipo' => ['nullable', Rule::in(['ENTRADA', 'SALIDA', 'AJUSTE'])],
             'desde' => ['nullable', 'date'],
@@ -34,7 +34,7 @@ class InventoryController extends Controller
             ->latest('fecha_movimiento')
             ->get();
 
-        return view('admin.inventory.index', compact('productos', 'movimientos', 'datosFiltro'));
+        return view('admin.inventory.index', compact('productos', 'movimientos'));
     }
 
     public function storeMovement(Request $request, Product $product, InventoryService $inventoryService)

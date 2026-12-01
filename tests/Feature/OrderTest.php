@@ -48,11 +48,12 @@ class OrderTest extends TestCase
             'stock_minimo' => 1,
         ]);
 
-        $this->actingAs($user);
+        $this->actingAsCustomer($user);
         $this->post(route('cart.add', $product), ['quantity' => 2])
             ->assertRedirect();
 
         $response = $this->post(route('checkout.store'), [
+            'checkout_token' => '11111111-1111-4111-8111-111111111111',
             'nombre_destinatario' => 'Cliente Uno',
             'telefono_destinatario' => '3001234567',
             'direccion_envio' => 'Calle 1',
@@ -73,6 +74,16 @@ class OrderTest extends TestCase
         $this->assertDatabaseHas('inventarios', [
             'id_producto' => $product->getKey(),
             'cantidad' => 1,
+        ]);
+        $order = \App\Models\Order::where('id_usuario', $user->getKey())->firstOrFail();
+        $this->assertSame('PENDIENTE', $order->estado_pago);
+        $this->assertDatabaseHas('movimientos_inventario', [
+            'id_producto' => $product->getKey(),
+            'id_pedido' => $order->getKey(),
+            'tipo_movimiento' => 'SALIDA',
+            'cantidad' => 2,
+            'stock_anterior' => 3,
+            'stock_nuevo' => 1,
         ]);
     }
 
@@ -111,7 +122,7 @@ class OrderTest extends TestCase
             'fecha_pedido' => now(),
         ]);
 
-        $this->actingAs($other)
+        $this->actingAsCustomer($other)
             ->get(route('orders.show', $order))
             ->assertForbidden();
     }
@@ -151,12 +162,13 @@ class OrderTest extends TestCase
             'stock_minimo' => 1,
         ]);
 
-        $this->actingAs($user);
+        $this->actingAsCustomer($user);
         $this->post(route('cart.add', $product), ['quantity' => 2])->assertRedirect();
 
         $product->update(['precio' => 125000]);
 
         $this->post(route('checkout.store'), [
+            'checkout_token' => '22222222-2222-4222-8222-222222222222',
             'nombre_destinatario' => 'Cliente Precio',
             'telefono_destinatario' => '3001112233',
             'direccion_envio' => 'Calle 2',
@@ -183,9 +195,10 @@ class OrderTest extends TestCase
             'esta_activo' => true,
         ]);
 
-        $this->actingAs($user)
+        $this->actingAsCustomer($user)
             ->withSession(['cart' => [1 => ['quantity' => 1]]])
             ->post(route('checkout.store'), [
+                'checkout_token' => '33333333-3333-4333-8333-333333333333',
                 'nombre_destinatario' => '',
                 'telefono_destinatario' => '',
                 'direccion_envio' => '',
@@ -203,6 +216,182 @@ class OrderTest extends TestCase
             ]);
     }
 
+    public function test_checkout_shows_product_details_and_current_offer(): void
+    {
+        $this->withoutVite();
+
+        $user = User::create([
+            'nombre' => 'Cliente Checkout',
+            'correo' => 'checkout@example.com',
+            'contrasena' => 'password',
+            'esta_activo' => true,
+        ]);
+        $category = Category::create(['nombre' => 'Elegantes', 'esta_activa' => true]);
+        $product = Product::create([
+            'id_categoria' => $category->getKey(),
+            'nombre' => 'Reloj de colección completo',
+            'codigo_sku' => 'SKU-CHECKOUT-1',
+            'precio' => 100000,
+            'precio_oferta' => 80000,
+            'url_imagen' => 'assets/images/store/reloj.jpg',
+            'esta_activo' => true,
+        ]);
+        Inventory::create([
+            'id_producto' => $product->getKey(),
+            'cantidad' => 3,
+            'stock_minimo' => 1,
+        ]);
+
+        $this->actingAsCustomer($user)
+            ->post(route('cart.add', $product), ['quantity' => 2])
+            ->assertRedirect();
+
+        $this->get(route('checkout'))
+            ->assertOk()
+            ->assertSee('Reloj de colección completo')
+            ->assertSee('SKU-CHECKOUT-1')
+            ->assertSee('Elegantes')
+            ->assertSee('Precio de oferta')
+            ->assertSee('80.000,00')
+            ->assertSee('100.000,00')
+            ->assertSee('Confirmar compra');
+    }
+
+    public function test_checkout_rejects_missing_inventory_and_does_not_create_it(): void
+    {
+        $user = User::create([
+            'nombre' => 'Cliente Sin Stock',
+            'correo' => 'sin-stock@example.com',
+            'contrasena' => 'password',
+            'esta_activo' => true,
+        ]);
+        $category = Category::create(['nombre' => 'Sin inventario', 'esta_activa' => true]);
+        $product = Product::create([
+            'id_categoria' => $category->getKey(),
+            'nombre' => 'Producto sin inventario',
+            'codigo_sku' => 'SKU-MISSING-INVENTORY',
+            'precio' => 40000,
+            'esta_activo' => true,
+        ]);
+
+        $this->actingAsCustomer($user)
+            ->withSession(['cart' => [$product->getKey() => ['quantity' => 1]]])
+            ->post(route('checkout.store'), [
+                'checkout_token' => '44444444-4444-4444-8444-444444444444',
+                'nombre_destinatario' => 'Cliente Sin Stock',
+                'telefono_destinatario' => '3001112233',
+                'direccion_envio' => 'Calle 3',
+                'ciudad_envio' => 'Cali',
+                'departamento_envio' => 'Valle',
+                'metodo_pago' => 'CONTRAENTREGA',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Producto sin inventario'));
+
+        $this->assertDatabaseCount('pedidos', 0);
+        $this->assertDatabaseCount('inventarios', 0);
+        $this->assertDatabaseCount('movimientos_inventario', 0);
+    }
+
+    public function test_checkout_replay_returns_the_existing_order_without_another_stock_exit(): void
+    {
+        $this->withoutVite();
+
+        $user = User::create([
+            'nombre' => 'Cliente Reintento',
+            'correo' => 'reintento@example.com',
+            'contrasena' => 'password',
+            'esta_activo' => true,
+        ]);
+        $category = Category::create(['nombre' => 'Reintentos', 'esta_activa' => true]);
+        $product = Product::create([
+            'id_categoria' => $category->getKey(),
+            'nombre' => 'Reloj reintento',
+            'codigo_sku' => 'SKU-RETRY-1',
+            'precio' => 50000,
+            'esta_activo' => true,
+        ]);
+        Inventory::create([
+            'id_producto' => $product->getKey(),
+            'cantidad' => 5,
+            'stock_minimo' => 1,
+        ]);
+
+        $this->actingAsCustomer($user)
+            ->post(route('cart.add', $product), ['quantity' => 2])
+            ->assertRedirect();
+
+        $checkout = [
+            'checkout_token' => '55555555-5555-4555-8555-555555555555',
+            'nombre_destinatario' => 'Cliente Reintento',
+            'telefono_destinatario' => '3002223344',
+            'direccion_envio' => 'Calle 4',
+            'ciudad_envio' => 'Pereira',
+            'departamento_envio' => 'Risaralda',
+            'metodo_pago' => 'CONTRAENTREGA',
+        ];
+
+        $this->post(route('checkout.store'), $checkout)->assertRedirect();
+        $firstOrderId = \App\Models\Order::query()->value('id_pedido');
+        $this->assertNotNull($firstOrderId);
+
+        $this->post(route('checkout.store'), $checkout)
+            ->assertRedirect(route('orders.confirmation', $firstOrderId));
+
+        $this->assertDatabaseCount('pedidos', 1);
+        $this->assertDatabaseCount('detalle_pedido', 1);
+        $this->assertDatabaseCount('movimientos_inventario', 1);
+        $this->assertDatabaseHas('inventarios', [
+            'id_producto' => $product->getKey(),
+            'cantidad' => 3,
+        ]);
+    }
+
+    public function test_checkout_rejects_quantity_above_stock_without_partial_order(): void
+    {
+        $user = User::create([
+            'nombre' => 'Cliente Stock',
+            'correo' => 'stock-check@example.com',
+            'contrasena' => 'password',
+            'esta_activo' => true,
+        ]);
+        $category = Category::create(['nombre' => 'Límite', 'esta_activa' => true]);
+        $product = Product::create([
+            'id_categoria' => $category->getKey(),
+            'nombre' => 'Reloj con pocas unidades',
+            'codigo_sku' => 'SKU-LIMIT-1',
+            'precio' => 50000,
+            'esta_activo' => true,
+        ]);
+        Inventory::create([
+            'id_producto' => $product->getKey(),
+            'cantidad' => 1,
+            'stock_minimo' => 1,
+        ]);
+
+        $this->actingAsCustomer($user)
+            ->withSession(['cart' => [$product->getKey() => ['quantity' => 2]]])
+            ->post(route('checkout.store'), [
+                'checkout_token' => '66666666-6666-4666-8666-666666666666',
+                'nombre_destinatario' => 'Cliente Stock',
+                'telefono_destinatario' => '3003334455',
+                'direccion_envio' => 'Calle 5',
+                'ciudad_envio' => 'Manizales',
+                'departamento_envio' => 'Caldas',
+                'metodo_pago' => 'CONTRAENTREGA',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Reloj con pocas unidades'));
+
+        $this->assertDatabaseCount('pedidos', 0);
+        $this->assertDatabaseCount('detalle_pedido', 0);
+        $this->assertDatabaseCount('movimientos_inventario', 0);
+        $this->assertDatabaseHas('inventarios', [
+            'id_producto' => $product->getKey(),
+            'cantidad' => 1,
+        ]);
+    }
+
     public function test_empty_cart_checkout_is_rejected(): void
     {
         $this->withoutVite();
@@ -214,7 +403,7 @@ class OrderTest extends TestCase
             'esta_activo' => true,
         ]);
 
-        $this->actingAs($user)
+        $this->actingAsCustomer($user)
             ->get(route('checkout'))
             ->assertRedirect(route('store.carrito'))
             ->assertSessionHas('error');
@@ -257,10 +446,17 @@ class OrderTest extends TestCase
             ]);
         }
 
-        $this->actingAs($owner)
+        $this->actingAsCustomer($owner)
             ->get(route('orders.index'))
             ->assertOk()
             ->assertSee('PED-OWNER')
             ->assertDontSee('PED-OTHER');
+    }
+
+    private function actingAsCustomer(User $user): static
+    {
+        $user->setRelation('roles', collect());
+
+        return $this->actingAs($user);
     }
 }

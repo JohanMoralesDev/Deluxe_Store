@@ -4,11 +4,48 @@ namespace App\Services;
 
 use App\Models\Inventory;
 use App\Models\InventoryMovement;
+use App\Models\Product;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class InventoryService
 {
+    private const DEFAULT_MINIMUM_STOCK = 5;
+
+    /**
+     * Create inventory rows only for products that do not have one yet.
+     */
+    public function syncMissingInventories(bool $dryRun = false): int
+    {
+        $missingProducts = Product::query()->whereDoesntHave('inventory');
+
+        if ($dryRun) {
+            return $missingProducts->count();
+        }
+
+        $created = 0;
+
+        $missingProducts
+            ->select('id_producto')
+            ->chunkById(100, function ($products) use (&$created): void {
+                foreach ($products as $product) {
+                    $inventory = Inventory::firstOrCreate(
+                        ['id_producto' => $product->getKey()],
+                        [
+                            'cantidad' => 0,
+                            'stock_minimo' => self::DEFAULT_MINIMUM_STOCK,
+                        ]
+                    );
+
+                    if ($inventory->wasRecentlyCreated) {
+                        $created++;
+                    }
+                }
+            }, 'id_producto', 'id_producto');
+
+        return $created;
+    }
+
     /**
      * Consultar las existencias de un producto.
      */
@@ -64,6 +101,10 @@ class InventoryService
 
             $previousStock = (int) $inventory->cantidad;
             $newStock = $previousStock + $quantity;
+
+            if ($newStock > 4294967295) {
+                throw new RuntimeException('La existencia resultante supera el máximo permitido.');
+            }
 
             $inventory->update([
                 'cantidad' => $newStock,
@@ -144,9 +185,9 @@ class InventoryService
         ?string $description = null
     ): InventoryMovement {
 
-        if ($newStock < 0) {
+        if ($newStock < 0 || $newStock > 4294967295) {
             throw new RuntimeException(
-                'Las existencias no pueden ser negativas.'
+                'La existencia debe estar dentro del rango permitido.'
             );
         }
 

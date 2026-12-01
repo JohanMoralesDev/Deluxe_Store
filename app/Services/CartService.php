@@ -13,13 +13,15 @@ class CartService
         $cart = session(self::KEY, []);
         $items = [];
         $total = 0;
+        $totalOriginal = 0;
+        $discount = 0;
 
         if (empty($cart)) {
-            return ['items' => [], 'total' => 0, 'count' => 0, 'issues' => []];
+            return ['items' => [], 'total' => 0, 'totalOriginal' => 0, 'discount' => 0, 'count' => 0, 'issues' => []];
         }
 
         $products = Product::whereIn('id_producto', array_keys($cart))
-            ->with('inventory')
+            ->with(['inventory', 'category'])
             ->get()
             ->keyBy('id_producto');
 
@@ -48,11 +50,17 @@ class CartService
             }
 
             $subtotal = $product->price * $quantity;
+            $originalSubtotal = (float) $product->precio * $quantity;
+            $itemDiscount = max(0, $originalSubtotal - $subtotal);
             $total += $subtotal;
+            $totalOriginal += $originalSubtotal;
+            $discount += $itemDiscount;
             $items[] = [
                 'product' => $product,
                 'quantity' => $quantity,
                 'subtotal' => $subtotal,
+                'originalSubtotal' => $originalSubtotal,
+                'discount' => $itemDiscount,
             ];
         }
 
@@ -61,6 +69,8 @@ class CartService
         return [
             'items' => $items,
             'total' => $total,
+            'totalOriginal' => $totalOriginal,
+            'discount' => $discount,
             'count' => array_sum(array_column($items, 'quantity')),
             'issues' => array_unique($issues),
         ];

@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\Product;
-use Illuminate\Support\Collection;
 
 class AdminReportService
 {

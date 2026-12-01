@@ -10,6 +10,7 @@ export default defineConfig({
             input: [
                 'public/assets/css/style.css',
                 'public/assets/css/carrito.css',
+                'public/assets/css/checkout.css',
                 'public/assets/css/catalogo.css',
                 'public/assets/css/nuevo.css',
                 'public/assets/css/admin.css',

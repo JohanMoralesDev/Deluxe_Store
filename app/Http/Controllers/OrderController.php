@@ -8,6 +8,7 @@ use App\Services\CartService;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -27,11 +28,21 @@ class OrderController extends Controller
                 ->with('error', 'Agrega productos al carrito antes de continuar.');
         }
 
+        $checkoutToken = session('checkout_token');
+        if (! is_string($checkoutToken) || $checkoutToken === '') {
+            $checkoutToken = (string) Str::uuid();
+            session(['checkout_token' => $checkoutToken]);
+        }
+
         return view('orders.confirmation', [
             'items' => $summary['items'],
             'total' => $summary['total'],
+            'totalOriginal' => $summary['totalOriginal'],
+            'discount' => $summary['discount'],
+            'count' => $summary['count'],
             'issues' => $summary['issues'],
             'checkout' => true,
+            'checkoutToken' => $checkoutToken,
         ]);
     }
 
@@ -45,6 +56,9 @@ class OrderController extends Controller
         } catch (RuntimeException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }
+
+        session()->forget('cart');
+        session(['checkout_token' => (string) Str::uuid()]);
 
         return redirect()->route('orders.confirmation', $order)
             ->with('success', 'Compra registrada correctamente.');
@@ -66,7 +80,7 @@ class OrderController extends Controller
         $this->authorizeOwnership($order);
 
         return view('orders.show', [
-            'order' => $order->load('details'),
+            'order' => $order->load('details.product.category'),
         ]);
     }
 
@@ -75,7 +89,7 @@ class OrderController extends Controller
         $this->authorizeOwnership($order);
 
         return view('orders.confirmation', [
-            'order' => $order->load('details'),
+            'order' => $order->load('details.product.category'),
             'checkout' => false,
         ]);
     }
